@@ -27,8 +27,8 @@ const find = (items, id) => {
   }
 };
 
-test("the menu mirrors the macOS menu bar's top-level menus", () => {
-  assert.deepEqual(appMenuItems(state()).map((item) => item.title), ["Ardia", "File", "Edit", "View", "Tabs", "Bookmarks", "History", "Extensions", "Window", "Help"]);
+test("the top-level menus run from File to Help, with History beside Bookmarks", () => {
+  assert.deepEqual(appMenuItems(state()).map((item) => item.title), ["Ardia", "File", "Edit", "View", "History", "Bookmarks", "Tabs", "Extensions", "Window", "Help"]);
 });
 
 test("items carry the menu state's checks, disabled commands and titles", () => {
@@ -51,7 +51,6 @@ test("empty lists show a disabled placeholder and single profiles hide profile m
   const history = top(items, "History").children;
   assert.deepEqual(history.at(-1), { id: "empty", title: "Empty", enabled: false });
   assert.equal(find(items, "menu:Profiles"), undefined);
-  assert.equal(find(items, "menu:New Little Ardia Window in Profile"), undefined);
 });
 
 test("items show the effective Linux shortcut", () => {
@@ -67,8 +66,37 @@ test("choices resolve to commands or window actions and ignore structure rows", 
 });
 
 test("a command the host can't carry out is left out of the menu instead of doing nothing", () => {
-  assert.ok(find(appMenuItems(state()), "emailPageLocation"));
-  const items = appMenuItems(state(), new Map(), new Set(["emailPageLocation"]));
-  assert.equal(find(items, "emailPageLocation"), undefined);
+  assert.ok(find(appMenuItems(state()), "cast"));
+  const items = appMenuItems(state(), new Map(), new Set(["cast"]));
+  assert.equal(find(items, "cast"), undefined);
   assert.ok(find(top(items, "File").children, "print"));
+});
+
+const ids = (menu) => menu.children.map((item) => item.id ?? "---");
+
+test("File holds new windows, private ones included, then reopen, close, save and print", () => {
+  assert.deepEqual(ids(top(appMenuItems(state()), "File")), [
+    "newTab", "newWindow", "newIncognitoWindow", "newLittleArdia", "---",
+    "reopenClosedTab", "openFile", "---",
+    "closeTab", "window:close", "---",
+    "savePage", "print",
+  ]);
+});
+
+test("History leads with Back and Forward, and Tabs no longer repeats them or the bookmark items", () => {
+  const items = appMenuItems(state());
+  assert.deepEqual(ids(top(items, "History")).slice(0, 2), ["back", "forward"]);
+  const tabs = top(items, "Tabs").children;
+  for (const id of ["back", "forward", "bookmarkPage", "menu:Add Bookmark to Folder"]) assert.equal(find(tabs, id), undefined, id);
+  for (const id of ["cleanUpTabs", "closeAllTabs", "newTabInGroup"]) assert.ok(find(tabs, id), id);
+});
+
+test("rarely used commands leave the menu but every command still appears only once", () => {
+  const items = appMenuItems(state());
+  for (const id of ["emailPageLocation", "printWithSystemDialog", "useSelectionForFind", "jumpToSelection", "reopenClosedWindow"]) assert.equal(find(items, id), undefined, id);
+  const seen = [];
+  const walk = (list) => list.forEach((item) => { if (item.id && !item.children && !item.id.startsWith("header:") && item.id !== "empty") seen.push(item.id); if (item.children) walk(item.children); });
+  walk(items);
+  assert.deepEqual(seen.filter((id, i) => seen.indexOf(id) !== i), []);
+  assert.ok(find(top(items, "Window").children, "toggleOpenLinksInLittleArdia"));
 });

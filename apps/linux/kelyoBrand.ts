@@ -25,8 +25,12 @@ const EDITS: Record<string, [string, string][]> = {
   ],
   "state/pages/urls.ts": [["`ardia://${page}", "`kelyo://${page}"]],
   "state/automation/workspaceOps.ts": [['if (url === "ardia://newtab" || url === "ardia://newtab/") return "";', 'if (/^(?:kelyo|ardia):\\/\\/newtab\\/?$/.test(url)) return "";']],
+  "components/settings/panes/Extensions.tsx": [
+    ['title="Allow in Incognito" description="Incognito can\'t stop', 'title="Allow in Private Windows" description="Private windows can\'t stop'],
+  ],
 };
 const KEEP_NAME = new Set(["state/telemetry/sanitize.ts", "state/automation/automationMethods.ts"]);
+const KEEP_INCOGNITO = new Set(["bangList.ts"]);
 
 const ASSETS = fileURLToPath(new URL("./kelyo-assets/", import.meta.url));
 
@@ -51,6 +55,7 @@ export function rebrand(id: string, code: string): string | null {
     out = out.replace(from, () => to);
   }
   if (!KEEP_NAME.has(file)) out = out.replace(/(?<![\^$])\bArdia\b(?![[$])/g, NAME);
+  if (!KEEP_INCOGNITO.has(file)) out = out.replace(/\bIncognito\b/g, "Private");
   return out === code ? null : out;
 }
 
